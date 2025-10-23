@@ -27,10 +27,35 @@ function Login() {
     alert('Login com Google em desenvolvimento');
   };
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    // Simulação de login bem-sucedido
-    if (email && password) {
+    
+    if (!email || !password) {
+      alert('Por favor, preencha todos os campos');
+      return;
+    }
+
+    try {
+      const response = await fetch('http://localhost:3030/v1/sosbaby/user/login', {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: email.trim(),
+          senha: password
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Erro ao fazer login');
+      }
+
+      // Salvar dados do usuário no localStorage
+      localStorage.setItem('usuario', JSON.stringify(data));
+
       // Criar notificação de sucesso
       const notification = document.createElement('div');
       notification.className = 'notification success';
@@ -41,14 +66,18 @@ function Login() {
         notification.classList.add('show');
       }, 10);
       
+      // Redirecionar após mostrar a notificação
       setTimeout(() => {
         notification.classList.remove('show');
         setTimeout(() => {
           notification.remove();
+          navigate('/cadrespon');
         }, 300);
-      }, 3000);
-    } else {
-      alert('Por favor, preencha todos os campos');
+      }, 2000);
+
+    } catch (error) {
+      console.error('Erro no login:', error);
+      alert(error.message || 'Erro ao fazer login. Verifique suas credenciais.');
     }
   };
 

@@ -10,7 +10,7 @@ function Cadastro() {
   const [isEntering, setIsEntering] = useState(true);
   const [showContent, setShowContent] = useState(false);
   const [formData, setFormData] = useState({
-    nome: '',
+    nome_user: '',
     email: '',
     password: '',
     confirmPassword: ''
@@ -34,10 +34,10 @@ function Cadastro() {
     alert('Cadastro com Google em desenvolvimento');
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     
-    if (!formData.nome || !formData.email || !formData.password || !formData.confirmPassword) {
+    if (!formData.nome_user || !formData.email || !formData.password || !formData.confirmPassword) {
       alert('Por favor, preencha todos os campos');
       return;
     }
@@ -47,23 +47,50 @@ function Cadastro() {
       return;
     }
 
-    // Criar notificação de sucesso
-    const notification = document.createElement('div');
-    notification.className = 'notification success';
-    notification.textContent = 'Cadastro realizado com sucesso!';
-    document.body.appendChild(notification);
-    
-    setTimeout(() => {
-      notification.classList.add('show');
-    }, 10);
-    
-    setTimeout(() => {
-      notification.classList.remove('show');
+    try {
+      const requestBody = {
+        nome_user: formData.nome_user.trim(),
+        email: formData.email.trim(),
+        senha: formData.password,
+        id_tipo: 1
+      };
+
+      const response = await fetch('http://localhost:3030/v1/sosbaby/user/cadastro', {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestBody)
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Erro ao cadastrar usuário');
+      }
+
+      // Criar notificação de sucesso
+      const notification = document.createElement('div');
+      notification.className = 'notification success';
+      notification.textContent = 'Cadastro realizado com sucesso!';
+      document.body.appendChild(notification);
+      
       setTimeout(() => {
-        notification.remove();
-        navigate('/login');
-      }, 300);
-    }, 2000);
+        notification.classList.add('show');
+      }, 10);
+      
+      setTimeout(() => {
+        notification.classList.remove('show');
+        setTimeout(() => {
+          notification.remove();
+          navigate('/login');
+        }, 300);
+      }, 2000);
+
+    } catch (error) {
+      console.error('Erro no cadastro:', error);
+      alert(error.message || 'Erro ao processar o cadastro. Tente novamente.');
+    }
   };
 
   const handleLoginRedirect = () => {
@@ -109,14 +136,15 @@ function Cadastro() {
 
         <form onSubmit={handleSubmit} className="cadastro-form">
           <div className="input-group-cadastro">
-            <img src={emailIcon} alt="User" className="input-icon-img-cadastro" />
+            <img src={emailIcon} alt="Nome" className="input-icon-img-cadastro" />
             <input
               type="text"
-              name="nome"
+              name="nome_user"
               placeholder="NOME COMPLETO"
-              value={formData.nome}
+              value={formData.nome_user || ''}
               onChange={handleChange}
               className="cadastro-input"
+              required
             />
           </div>
 
@@ -129,6 +157,7 @@ function Cadastro() {
               value={formData.email}
               onChange={handleChange}
               className="cadastro-input"
+              required
             />
           </div>
 

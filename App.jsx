@@ -4,6 +4,7 @@ import Home from './components/Home'
 import Login from './components/Login'
 import Cadastro from './components/Cadastro'
 import RecuperarSenha from './components/RecuperarSenha'
+import VerificarTokenSenha from './components/VerificarTokenSenha'
 
 function App() {
   return (
@@ -13,6 +14,7 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/cadastro" element={<Cadastro />} />
         <Route path="/recuperar-senha" element={<RecuperarSenha />} />
+        <Route path="/verificar-token" element={<VerificarTokenSenha />} />
       </Routes>
     </Router>
   )

@@ -2,36 +2,38 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './RecuperarSenha.css';
 import emailIcon from '../assets/email.png';
+import { authService } from '../services/authService';
 
 function RecuperarSenha() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     
     if (!email) {
-      alert('Por favor, insira seu email');
+      setError('Por favor, insira seu email');
       return;
     }
 
-    // Criar notificação de sucesso
-    const notification = document.createElement('div');
-    notification.className = 'notification success';
-    notification.textContent = 'Email de recuperação enviado com sucesso!';
-    document.body.appendChild(notification);
-    
-    setTimeout(() => {
-      notification.classList.add('show');
-    }, 10);
-    
-    setTimeout(() => {
-      notification.classList.remove('show');
-      setTimeout(() => {
-        notification.remove();
-        navigate('/login');
-      }, 300);
-    }, 2000);
+    setIsLoading(true);
+    setError('');
+
+    try {
+      // Usando o authService para fazer a requisição
+      await authService.requestPasswordReset(email);
+      
+      // Navegar para a tela de verificação de token
+      navigate('/verificar-token', { state: { email } });
+
+    } catch (error) {
+      console.error('Erro ao enviar email de recuperação:', error);
+      setError(error.message || 'Erro ao enviar email de recuperação. Tente novamente.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleBackToLogin = () => {
@@ -44,7 +46,7 @@ function RecuperarSenha() {
         <div className="recuperar-card">
           <h1 className="recuperar-title">Recuperar Senha</h1>
           <p className="recuperar-subtitle">
-            Digite seu email e enviaremos instruções para redefinir sua senha
+            Digite seu email e enviaremos um código de verificação
           </p>
 
           <form onSubmit={handleSubmit} className="recuperar-form">
@@ -56,17 +58,24 @@ function RecuperarSenha() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="recuperar-input"
+                required
               />
             </div>
 
-            <button type="submit" className="recuperar-btn">
-              ENVIAR EMAIL
+            {error && <div className="error-message">{error}</div>}
+            
+            <button 
+              type="submit" 
+              className="recuperar-btn"
+              disabled={isLoading}
+            >
+              {isLoading ? 'ENVIANDO...' : 'ENVIAR CÓDIGO'}
             </button>
 
             <button 
               type="button" 
               className="back-to-login-btn" 
-              onClick={handleBackToLogin}
+              onClick={() => navigate('/login')}
             >
               Voltar para Login
             </button>

@@ -4,6 +4,7 @@ export const authService = {
   // Request password reset email
   requestPasswordReset: async (email) => {
     try {
+      console.log('Requesting password reset for:', email);
       const response = await fetch(`${API_BASE_URL}/auth/password`, {
         method: 'POST',
         headers: {
@@ -11,42 +12,51 @@ export const authService = {
         },
         body: JSON.stringify({
           email: email.trim(),
-          redirect_url: `${window.location.origin}/reset-password`
+          redirect_url: `${window.location.origin}/verificar-token`
         })
       });
 
       const data = await response.json();
+      console.log('Reset password response:', { status: response.status, data });
 
       if (!response.ok) {
         throw new Error(data.message || 'Erro ao solicitar recuperação de senha');
       }
 
-      return data;
+      // Ensure we return at least the email and token (if available)
+      return {
+        email: email.trim(),
+        token: data.token || null,
+        ...data
+      };
     } catch (error) {
       console.error('AuthService - requestPasswordReset error:', error);
       throw error;
     }
   },
 
-  // Reset password with token
-  resetPassword: async (token, newPassword) => {
+  // Reset password with code, token and new password
+  resetPassword: async ({ code, token, newPass }) => {
     try {
+      console.log('Sending reset password request with:', { code, token: token ? 'token-present' : 'token-missing', newPass: newPass ? 'password-set' : 'password-missing' });
+      
       const response = await fetch(`${API_BASE_URL}/auth/reset-password`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
+          code,
           token,
-          password: newPassword,
-          password_confirmation: newPassword
+          newPass
         })
       });
-
-      const data = await response.json();
+      
+      const responseData = await response.json();
+      console.log('Reset password response:', { status: response.status, data: responseData });
 
       if (!response.ok) {
-        throw new Error(data.message || 'Erro ao redefinir senha');
+        throw new Error(responseData.message || 'Erro ao redefinir senha');
       }
 
       return data;
@@ -54,6 +64,23 @@ export const authService = {
       console.error('AuthService - resetPassword error:', error);
       throw error;
     }
+  },
+
+  // Token management functions
+  setAuthToken: (token) => {
+    if (token) {
+      localStorage.setItem('authToken', token);
+    } else {
+      localStorage.removeItem('authToken');
+    }
+  },
+
+  getAuthToken: () => {
+    return localStorage.getItem('authToken');
+  },
+
+  isAuthenticated: () => {
+    return !!localStorage.getItem('authToken');
   },
 
   // Login user
@@ -71,9 +98,16 @@ export const authService = {
       });
 
       const data = await response.json();
+      console.log('Login response:', { status: response.status, data });
 
       if (!response.ok) {
         throw new Error(data.message || 'Erro ao fazer login');
+      }
+
+      // Save the token if it exists in the response
+      if (data.token) {
+        authService.setAuthToken(data.token);
+        console.log('Token armazenado com sucesso');
       }
 
       return data;

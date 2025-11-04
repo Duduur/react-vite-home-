@@ -23,10 +23,15 @@ function RecuperarSenha() {
 
     try {
       // Usando o authService para fazer a requisição
-      await authService.requestPasswordReset(email);
+      const response = await authService.requestPasswordReset(email);
       
-      // Navegar para a tela de verificação de token
-      navigate('/verificar-token', { state: { email } });
+      // Navegar para a tela de verificação de token com email e token
+      navigate('/verificar-token', { 
+        state: { 
+          email: response.email,
+          token: response.token 
+        } 
+      });
 
     } catch (error) {
       console.error('Erro ao enviar email de recuperação:', error);
